@@ -502,6 +502,14 @@
   </div>
 </div>
 
+<div class="overlay" id="weatherOverlay">
+  <div class="panel" role="dialog" aria-label="詳細天氣">
+    <h2 id="weatherTitle">天氣</h2>
+    <div id="weatherDetail" style="font-size:19px;line-height:1.9"></div>
+    <button class="close-btn" id="weatherClose" type="button">關閉</button>
+  </div>
+</div>
+
 <div class="overlay" id="alarmOverlay">
   <div class="panel" role="dialog" aria-label="鬧鐘設定">
     <h2>⏰ 鬧鐘</h2>
@@ -851,7 +859,9 @@
     for (var i = 0; i < btns.length; i++) { btns[i].onclick = loadWeather; }
   }
 
+  var weatherData = [null, null];
   function renderWeather(idx, data) {
+    weatherData[idx] = data;
     var cur = data.current || {};
     var daily = data.daily || {};
     var wt = weatherText(Number(cur.weather_code));
@@ -868,13 +878,45 @@
       "濕度 " + Math.round(Number(cur.relative_humidity_2m)) + "%　風速 " + Math.round(Number(cur.wind_speed_10m)) + " km/h</div>";
   }
 
+
+  function openWeatherDetail(idx) {
+    var data = weatherData[idx];
+    $("weatherTitle").textContent = CITIES[idx].name + "天氣";
+    if (!data || !data.hourly) {
+      $("weatherDetail").textContent = "天氣資料還沒載入，請稍等或檢查網路。";
+    } else {
+      var t = taipeiNow();
+      var html = "";
+      var shown = 0;
+      for (var i = 0; i < data.hourly.time.length && shown < 12; i++) {
+        var ht = new Date(data.hourly.time[i]);
+        if (ht.getTime() < t.getTime() - 3600000) { continue; }
+        var wt = weatherText(Number(data.hourly.weather_code[i]));
+        var rain = data.hourly.precipitation_probability[i];
+        html += pad(ht.getHours()) + ":00　" + wt[0] + " " + wt[1] + "　" +
+          Math.round(Number(data.hourly.temperature_2m[i])) + "°C　降雨 " +
+          (rain === null ? "--" : Math.round(Number(rain)) + "%") + "<br>";
+        shown++;
+      }
+      if (data.daily && data.daily.temperature_2m_max && data.daily.temperature_2m_max.length > 1) {
+        var dwt = weatherText(Number(data.daily.weather_code[1]));
+        html += "<br>明天 " + dwt[0] + " " + dwt[1] + "　" +
+          Math.round(Number(data.daily.temperature_2m_min[1])) + "° ~ " +
+          Math.round(Number(data.daily.temperature_2m_max[1])) + "°C　降雨機率 " +
+          Math.round(Number(data.daily.precipitation_probability_max[1])) + "%";
+      }
+      $("weatherDetail").innerHTML = html;
+    }
+    $("weatherOverlay").className = "overlay open";
+  }
   function loadWeather() {
     var url = "https://api.open-meteo.com/v1/forecast" +
       "?latitude=" + CITIES[0].lat + "," + CITIES[1].lat +
       "&longitude=" + CITIES[0].lon + "," + CITIES[1].lon +
       "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-      "&timezone=Asia%2FTaipei&forecast_days=1";
+      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code" +
+      "&hourly=temperature_2m,precipitation_probability,weather_code" +
+      "&timezone=Asia%2FTaipei&forecast_days=2";
     var xhr = new XMLHttpRequest();
     xhr.open("GET", url, true);
     try { xhr.timeout = 15000; } catch (e) {}
@@ -1228,9 +1270,13 @@
   }
 
   /* 點日期開行事曆、點天氣開天氣 App（iOS URL scheme） */
-  $("dateLine").addEventListener("click", function () { window.location.href = "calshow://"; });
-  $("wCard0").addEventListener("click", function () { window.location.href = "weather://"; });
-  $("wCard1").addEventListener("click", function () { window.location.href = "weather://"; });
+  $("dateLine").addEventListener("click", function () { window.location.href = "calshow:"; });
+  $("wCard0").addEventListener("click", function () { openWeatherDetail(0); });
+  $("wCard1").addEventListener("click", function () { openWeatherDetail(1); });
+  $("weatherClose").onclick = function () { $("weatherOverlay").className = "overlay"; };
+  $("weatherOverlay").onclick = function (ev) {
+    if (ev && ev.target === $("weatherOverlay")) { $("weatherOverlay").className = "overlay"; }
+  };
   bindSeg("segHour", "hour");
   bindSeg("segBg", "bg");
   bindSeg("segFont", "font");
