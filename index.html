@@ -73,7 +73,8 @@
   }
 
   /* ---------- 時鐘 ---------- */
-  .date-line { cursor:pointer;
+  .date-line { cursor:pointer; display:inline-block; padding:4px 14px; margin-left:-10px; border-radius:999px; -webkit-transition:background .15s; transition:background .15s; }
+  .date-line.pressed { background:rgba(255,179,71,.85); color:#3a1c00; }
     font-size: 1.875em; font-weight: 700; letter-spacing: 2px;
     text-shadow: 0 2px 14px rgba(0,0,0,.45); margin: 0 0 2px 4px;
   }
@@ -1285,7 +1286,12 @@
     });
     el.addEventListener("click", fn);
   }
-  tap($("dateLine"), function () { window.location.href = "calshow:"; });
+  tap($("dateLine"), function () {
+    var el = $("dateLine");
+    el.className = "date-line pressed";
+    window.setTimeout(function () { el.className = "date-line"; }, 350);
+    window.location.href = "calshow:";
+  });
   tap($("wCard0"), function () { openWeatherDetail(0); });
   tap($("wCard1"), function () { openWeatherDetail(1); });
   $("weatherClose").onclick = function () { $("weatherOverlay").className = "overlay"; };
