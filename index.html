@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="時鐘月曆" />
 <link rel="icon" href="data:," />
+<meta name="clock-version" content="202701020118" />
 <title>舊iPad時鐘月曆</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); touch-action: manipulation; }
@@ -491,6 +492,8 @@
       <input class="set-input" id="countName" type="text" maxlength="12" placeholder="倒數名稱" />
       <input class="set-input" id="countDate" type="date" />
     </div>
+    <div class="set-label">更新</div>
+    <div class="seg"><button type="button" id="reloadBtn">清除快取，重新載入最新版</button></div>
     <div class="set-label">台灣假日資料來源</div>
     <p class="hint" style="margin-top:0">
       月曆紅字為假日、橘字「補假」為補假日，依行政院人事行政總處公布的
@@ -1367,6 +1370,25 @@
     if (this.value) { settings.countDate = this.value; store.set("ipad-clock-settings", settings); renderClock(); }
   });
 
+  $("reloadBtn").onclick = function () {
+    window.location.replace(window.location.pathname + "?v=" + Date.now());
+  };
+  /* 每小時檢查新版，有新版自動重新載入 */
+  function checkVersion() {
+    var meta = document.getElementsByName("clock-version")[0];
+    var cur = meta ? meta.getAttribute("content") : "";
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", window.location.pathname + "?check=" + Date.now(), true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status < 200 || xhr.status >= 300) { return; }
+      var m = /name="clock-version" content="([^"]*)"/.exec(xhr.responseText);
+      if (m && cur && m[1] !== cur) {
+        window.location.replace(window.location.pathname + "?v=" + Date.now());
+      }
+    };
+    xhr.send();
+  }
+  window.setInterval(checkVersion, 60 * 60 * 1000);
   $("gearBtn").onclick = function () { $("overlay").className = "overlay open"; };
   $("closeBtn").onclick = function () { $("overlay").className = "overlay"; };
   $("overlay").onclick = function (ev) {
