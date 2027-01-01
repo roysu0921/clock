@@ -199,6 +199,9 @@
   .cal-day.holiday.other { opacity: .55; }
   .cal-day.today { background: #ffb347; color: #3a1c00; font-weight: 800; box-shadow: 0 4px 16px rgba(255,170,60,.55); }
   .cal-day.today.holiday { box-shadow: 0 0 0 3px #ff6b5e, 0 4px 16px rgba(255,170,60,.55); }
+  .cal-day { cursor:pointer; }
+  .cal-day.selected { box-shadow: 0 0 0 3px #ffffff; }
+  .cal-day.has-todo { text-decoration: underline; text-underline-offset: 4px; }
   .cal-label {
     display: block; height: 15px; line-height: 15px;
     font-size: 12px; font-weight: 700; letter-spacing: 0;
@@ -431,7 +434,7 @@
       <div class="cal-holidays" id="calHolidays"></div>
       <button class="cal-today-btn" id="calToday" type="button">回到本月</button>
       <div class="todo-merged">
-      <div class="todo-title">待辦事項</div>
+      <div class="todo-title" id="todoTitle">待辦事項</div>
       <form class="todo-add" id="todoForm">
         <input class="todo-input" id="todoInput" type="text" placeholder="輸入待辦，按新增" autocomplete="off" />
         <button class="todo-add-btn" type="submit">新增</button>
@@ -578,8 +581,28 @@
 
   var settings = store.get("ipad-clock-settings", { hour: "24", bg: "dusk", font: "1", dim: "on", countName: "", countDate: "" });
   if (!settings.dim) { settings.dim = "on"; }
-  var todos = store.get("ipad-clock-todos", []);
-  if (!todos || typeof todos.length !== "number") { todos = []; }
+  var todoMap = store.get("ipad-clock-todos-by-date", null);
+  if (!todoMap || typeof todoMap !== "object") {
+    todoMap = {};
+    var legacy = store.get("ipad-clock-todos", []);
+    if (legacy && legacy.length) {
+      var lt = new Date();
+      todoMap[lt.getFullYear() + "-" + (lt.getMonth() + 1) + "-" + lt.getDate()] = legacy;
+    }
+  }
+  var selDate = null; /* {y,m,d} m 為 0 起算，null=今天 */
+  function selKey() {
+    var t = taipeiNow();
+    var y = selDate ? selDate.y : t.getFullYear();
+    var m = selDate ? selDate.m : t.getMonth();
+    var d = selDate ? selDate.d : t.getDate();
+    return y + "-" + (m + 1) + "-" + d;
+  }
+  function dayTodos() {
+    var k = selKey();
+    if (!todoMap[k]) { todoMap[k] = []; }
+    return todoMap[k];
+  }
 
   var alarm = store.get("ipad-clock-alarm", { enabled: false, hour: 7, minute: 0, repeat: "daily", lastFired: "", snoozeUntil: 0 });
   if (!alarm || typeof alarm !== "object") { alarm = { enabled: false, hour: 7, minute: 0, repeat: "daily", lastFired: "", snoozeUntil: 0 }; }
@@ -777,6 +800,12 @@
       if (c.year === t.getFullYear() && c.month === t.getMonth() && c.day === t.getDate()) {
         cls += " today";
       }
+      var sy = selDate ? selDate.y : t.getFullYear();
+      var sm = selDate ? selDate.m : t.getMonth();
+      var sd = selDate ? selDate.d : t.getDate();
+      if (c.year === sy && c.month === sm && c.day === sd) { cls += " selected"; }
+      var ck = c.year + "-" + (c.month + 1) + "-" + c.day;
+      if (todoMap[ck] && todoMap[ck].length) { cls += " has-todo"; }
       var label = "";
       if (hol) {
         label = '<span class="cal-label' + (hol[2] ? " makeup" : "") +
@@ -784,7 +813,8 @@
       } else {
         label = '<span class="cal-label"></span>';
       }
-      html += '<td><span class="' + cls + '"' +
+      html += '<td><span class="' + cls + '" data-y="' + c.year + '" data-m="' + c.month +
+        '" data-d="' + c.day + '"' +
         (hol ? ' title="' + hol[1] + '"' : "") + ">" + c.day + "</span>" + label + "</td>";
       if (i % 7 === 6) { html += "</tr>"; }
     }
@@ -812,6 +842,20 @@
     $("calHolidays").innerHTML = listHtml;
     $("calToday").style.display =
       (viewYear === t.getFullYear() && viewMonth === t.getMonth()) ? "none" : "block";
+    var dayEls = $("calTable").getElementsByClassName("cal-day");
+    for (var j = 0; j < dayEls.length; j++) {
+      (function (el) {
+        el.onclick = function () {
+          selDate = {
+            y: Number(el.getAttribute("data-y")),
+            m: Number(el.getAttribute("data-m")),
+            d: Number(el.getAttribute("data-d"))
+          };
+          renderCalendar();
+          renderTodos();
+        };
+      })(dayEls[j]);
+    }
   }
 
   $("calPrev").onclick = function () {
@@ -827,7 +871,9 @@
   $("calToday").onclick = function () {
     var t = taipeiNow();
     viewYear = t.getFullYear(); viewMonth = t.getMonth();
+    selDate = null;
     renderCalendar();
+    renderTodos();
   };
 
   /* ---------- 天氣（Open-Meteo 公開 API，免金鑰） ---------- */
@@ -950,15 +996,24 @@
   }
 
   /* ---------- 待辦（存這台裝置） ---------- */
-  function saveTodos() { store.set("ipad-clock-todos", todos); }
+  function saveTodos() { store.set("ipad-clock-todos-by-date", todoMap); }
 
   function renderTodos() {
+    var todos = dayTodos();
+    var t = taipeiNow();
+    var y = selDate ? selDate.y : t.getFullYear();
+    var m = selDate ? selDate.m : t.getMonth();
+    var d = selDate ? selDate.d : t.getDate();
+    var dow = new Date(y, m, d).getDay();
+    var hol = holidayOf(y, m, d);
+    $("todoTitle").innerHTML = (m + 1) + "月" + d + "日" + WEEK[dow] + " 待辦" +
+      (hol ? '<span class="holiday-tag">' + hol[1] + "</span>" : "");
     var list = $("todoList");
     list.innerHTML = "";
     if (todos.length === 0) {
       var empty = document.createElement("li");
       empty.className = "todo-empty";
-      empty.textContent = "目前沒有待辦，在上面輸入新增。";
+      empty.textContent = "這天沒有待辦，在上面輸入新增。";
       list.appendChild(empty);
       return;
     }
@@ -974,7 +1029,8 @@
         check.textContent = item.done ? "✓" : "";
         check.setAttribute("aria-label", item.done ? "標記未完成" : "標記完成");
         check.onclick = function () {
-          todos[idx].done = !todos[idx].done;
+          var arr = dayTodos();
+          arr[idx].done = !arr[idx].done;
           saveTodos(); renderTodos();
         };
 
@@ -988,8 +1044,8 @@
         del.textContent = "×";
         del.setAttribute("aria-label", "刪除待辦");
         del.onclick = function () {
-          todos.splice(idx, 1);
-          saveTodos(); renderTodos();
+          dayTodos().splice(idx, 1);
+          saveTodos(); renderTodos(); renderCalendar();
         };
 
         li.appendChild(check);
@@ -1005,19 +1061,20 @@
     var input = $("todoInput");
     var text = input.value.replace(/^\s+|\s+$/g, "");
     if (!text) { return false; }
-    todos.push({ text: text, done: false });
+    dayTodos().push({ text: text, done: false });
     input.value = "";
-    saveTodos(); renderTodos();
+    saveTodos(); renderTodos(); renderCalendar();
     return false;
   };
 
   $("todoClear").onclick = function () {
+    var arr = dayTodos();
     var kept = [];
-    for (var i = 0; i < todos.length; i++) {
-      if (!todos[i].done) { kept.push(todos[i]); }
+    for (var i = 0; i < arr.length; i++) {
+      if (!arr[i].done) { kept.push(arr[i]); }
     }
-    todos = kept;
-    saveTodos(); renderTodos();
+    todoMap[selKey()] = kept;
+    saveTodos(); renderTodos(); renderCalendar();
   };
 
   /* ---------- 鬧鐘 ---------- */
