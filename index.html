@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="時鐘月曆" />
 <link rel="icon" href="data:," />
-<meta name="clock-version" content="202701020118" />
+<meta name="clock-version" content="202701020121" />
 <title>舊iPad時鐘月曆</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); touch-action: manipulation; }
@@ -262,7 +262,7 @@
   .todo-text { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 1.25em; line-height: 1.45; margin: 0 12px; word-wrap: break-word; }
   .todo-item.done .todo-text { opacity: .5; text-decoration: line-through; }
   .todo-del {
-    -webkit-flex: none; flex: none; width: 40px; height: 40px; border-radius: 50%;
+    -webkit-flex: none; flex: none; width: 58px; height: 58px; border-radius: 50%;
     border: none; background: rgba(255,255,255,.12); color: #fff;
     font-size: 20px; line-height: 1; cursor: pointer; padding: 0;
   }
@@ -277,8 +277,8 @@
 
 
   /* ---------- 倒數日 / 世界時鐘 ---------- */
-  .info-bar { margin-top:auto; display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; padding:10px 16px; background:rgba(10,14,34,.52); border:1px solid rgba(255,255,255,.28); border-radius:16px; font-size:1em; white-space:nowrap; overflow:hidden; }
-  .countdown { font-weight:700; color:#ffd9a0; margin-right:18px; }
+  .info-bar { -webkit-flex:1; flex:1; margin-top:16px; display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; padding:10px 16px; background:rgba(10,14,34,.52); border:1px solid rgba(255,255,255,.28); border-radius:16px; font-size:1em; white-space:nowrap; overflow:hidden; }
+  .countdown { font-weight:700; color:#ffd9a0; margin-right:18px; font-size:1.75em; letter-spacing:2px; }
   .world { opacity:.92; }
   .world-line { margin:0 0 6px 6px; font-size:1.0625em; letter-spacing:1px; white-space:nowrap; }
   .world b { font-variant-numeric:tabular-nums; }
@@ -386,7 +386,7 @@
     .todo-empty { padding: 8px 2px 2px 2px; font-size: 1em; }
     .todo-foot { margin-top: 6px; }
     .todo-clear { min-height: 34px; padding: 4px 14px; }
-    .gear-btn { width: 38px; height: 38px; font-size: 21px; }
+    .gear-btn { width: 56px; height: 56px; font-size: 30px; }
   }
 </style>
 </head>
