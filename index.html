@@ -2,14 +2,14 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="時鐘月曆" />
 <link rel="icon" href="data:," />
 <title>舊iPad時鐘月曆</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); touch-action: manipulation; }
   html, body { height: 100%; background: #2b1055; }
   body {
     margin: 0;
@@ -875,6 +875,8 @@
       '<span class="w-temp">' + Math.round(Number(cur.temperature_2m)) + "°C</span>" +
       '<span class="w-cond">' + wt[1] + "</span></div>" +
       '<div class="w-detail">今日 ' + lo + "° ~ " + hi + "°C　降雨機率 " + rain + "<br>" +
+      "體感 " + Math.round(Number(cur.apparent_temperature)) + "°C　紫外線 " +
+      (daily.uv_index_max ? Math.round(Number(daily.uv_index_max[0])) : "--") + "<br>" +
       "濕度 " + Math.round(Number(cur.relative_humidity_2m)) + "%　風速 " + Math.round(Number(cur.wind_speed_10m)) + " km/h</div>";
   }
 
@@ -894,7 +896,9 @@
         var wt = weatherText(Number(data.hourly.weather_code[i]));
         var rain = data.hourly.precipitation_probability[i];
         html += pad(ht.getHours()) + ":00　" + wt[0] + " " + wt[1] + "　" +
-          Math.round(Number(data.hourly.temperature_2m[i])) + "°C　降雨 " +
+          Math.round(Number(data.hourly.temperature_2m[i])) + "°C（體感 " +
+          Math.round(Number(data.hourly.apparent_temperature[i])) + "°）　UV " +
+          Math.round(Number(data.hourly.uv_index[i])) + "　降雨 " +
           (rain === null ? "--" : Math.round(Number(rain)) + "%") + "<br>";
         shown++;
       }
@@ -913,9 +917,9 @@
     var url = "https://api.open-meteo.com/v1/forecast" +
       "?latitude=" + CITIES[0].lat + "," + CITIES[1].lat +
       "&longitude=" + CITIES[0].lon + "," + CITIES[1].lon +
-      "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code" +
-      "&hourly=temperature_2m,precipitation_probability,weather_code" +
+      "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,apparent_temperature" +
+      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,uv_index_max" +
+      "&hourly=temperature_2m,precipitation_probability,weather_code,apparent_temperature,uv_index" +
       "&timezone=Asia%2FTaipei&forecast_days=2";
     var xhr = new XMLHttpRequest();
     xhr.open("GET", url, true);
@@ -1270,9 +1274,20 @@
   }
 
   /* 點日期開行事曆、點天氣開天氣 App（iOS URL scheme） */
-  $("dateLine").addEventListener("click", function () { window.location.href = "calshow:"; });
-  $("wCard0").addEventListener("click", function () { openWeatherDetail(0); });
-  $("wCard1").addEventListener("click", function () { openWeatherDetail(1); });
+  function tap(el, fn) {
+    var moved = false;
+    el.addEventListener("touchstart", function () { moved = false; });
+    el.addEventListener("touchmove", function () { moved = true; });
+    el.addEventListener("touchend", function (ev) {
+      if (moved) { return; }
+      if (ev && ev.preventDefault) { ev.preventDefault(); }
+      fn();
+    });
+    el.addEventListener("click", fn);
+  }
+  tap($("dateLine"), function () { window.location.href = "calshow:"; });
+  tap($("wCard0"), function () { openWeatherDetail(0); });
+  tap($("wCard1"), function () { openWeatherDetail(1); });
   $("weatherClose").onclick = function () { $("weatherOverlay").className = "overlay"; };
   $("weatherOverlay").onclick = function (ev) {
     if (ev && ev.target === $("weatherOverlay")) { $("weatherOverlay").className = "overlay"; }
