@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="時鐘月曆" />
+<link rel="icon" href="data:," />
+<title>舊iPad時鐘月曆</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+  html, body { height: 100%; background: #2b1055; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Heiti TC", sans-serif;
+    color: #ffffff;
+    font-size: 16px;
+    background: #2b1055;
+    overflow-x: hidden;
+  }
+  body[data-font="0.85"] { font-size: 13.6px; }
+  body[data-font="1.15"] { font-size: 18.4px; }
+  body[data-font="1.3"]  { font-size: 20.8px; }
+  body[data-font="0.85"] .clock { font-size: 17.5vw; }
+  body[data-font="1.15"] .clock { font-size: 19vw; }
+  body[data-font="1.3"]  .clock { font-size: 19vw; }
+
+  /* ---------- 背景主題 ---------- */
+  body[data-bg="dusk"]  { background: linear-gradient(165deg, #1d2350 0%, #5b2a6e 34%, #b84a6e 62%, #f2994a 100%); }
+  body[data-bg="night"] { background: linear-gradient(165deg, #04070f 0%, #0d1b33 55%, #1d3a5f 100%); }
+  body[data-bg="ocean"] { background: linear-gradient(165deg, #04293d 0%, #0a5c7a 55%, #11998e 100%); }
+  body[data-bg="dawn"]  { background: linear-gradient(165deg, #2e4a6b 0%, #c06c84 55%, #f8b195 100%); }
+  body[data-bg="black"] { background: linear-gradient(165deg, #000000 0%, #141414 100%); }
+  .glow {
+    position: fixed; left: 50%; bottom: -38vmin; width: 90vmin; height: 90vmin;
+    margin-left: -45vmin; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(255,190,90,.55) 0%, rgba(255,150,80,.22) 42%, rgba(255,150,80,0) 70%);
+  }
+  body[data-bg="night"] .glow { background: radial-gradient(circle, rgba(170,200,255,.30) 0%, rgba(140,170,255,.10) 45%, rgba(140,170,255,0) 70%); bottom: auto; top: -42vmin; }
+  body[data-bg="ocean"] .glow { background: radial-gradient(circle, rgba(120,240,220,.35) 0%, rgba(80,220,200,.12) 45%, rgba(80,220,200,0) 70%); }
+  body[data-bg="dawn"] .glow  { background: radial-gradient(circle, rgba(255,230,180,.65) 0%, rgba(255,200,150,.25) 45%, rgba(255,200,150,0) 70%); }
+  body[data-bg="black"] .glow { display: none; }
+
+  /* ---------- 版面 ---------- */
+  .app {
+    position: relative; z-index: 1;
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: row; flex-direction: row;
+    min-height: 100%;
+    padding: 28px 34px 30px 34px;
+  }
+  .left {
+    -webkit-flex: 1.55; flex: 1.55;
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: center; justify-content: center;
+    min-width: 0; padding-right: 30px;
+  }
+  .right {
+    -webkit-flex: 1; flex: 1;
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: center; justify-content: center;
+    min-width: 300px; max-width: 520px;
+  }
+  .card {
+    background: rgba(10, 14, 34, .52);
+    border: 1px solid rgba(255,255,255,.28);
+    border-radius: 22px;
+    padding: 20px 22px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.28);
+  }
+
+  /* ---------- 時鐘 ---------- */
+  .date-line {
+    font-size: 1.875em; font-weight: 700; letter-spacing: 2px;
+    text-shadow: 0 2px 14px rgba(0,0,0,.45); margin: 0 0 2px 4px;
+  }
+  .date-line .roc { opacity: .85; font-weight: 400; }
+  .clock-wrap { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; }
+  .clock {
+    font-size: 19vw; line-height: 1.02; font-weight: 700;
+    letter-spacing: 1px; font-variant-numeric: tabular-nums;
+    text-shadow: 0 6px 34px rgba(0,0,0,.5); white-space: nowrap;
+  }
+  .clock .colon { opacity: .75; }
+  .sec-col {
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    margin-left: 16px; padding-bottom: 1.2vw;
+  }
+  .seconds {
+    font-size: 4.6vw; font-weight: 400; opacity: .9; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 3px 16px rgba(0,0,0,.5);
+  }
+  .ampm {
+    font-size: 1.375em; font-weight: 700; letter-spacing: 4px;
+    text-shadow: 0 2px 12px rgba(0,0,0,.45);
+  }
+  .tz-note { font-size: 1em; opacity: .8; margin: 2px 0 22px 6px; letter-spacing: 3px; }
+  .clock-wrap { cursor: pointer; }
+  .alarm-note {
+    display: inline-block; margin-left: 10px; padding: 5px 14px;
+    border: 1px solid rgba(255,255,255,.5); border-radius: 999px;
+    background: rgba(10,14,34,.35); letter-spacing: 1px; opacity: 1;
+  }
+  .alarm-note.on { background: #ffb347; color: #3a1c00; font-weight: 700; border-color: #ffb347; }
+
+  /* ---------- 鬧鐘 ---------- */
+  .alarm-time-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .alarm-time-row select {
+    -webkit-flex: 1; flex: 1; min-width: 0; font-family: inherit;
+    font-size: 34px; font-weight: 700; color: #fff; text-align: center;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.45);
+    border-radius: 16px; padding: 12px 6px; min-height: 68px;
+  }
+  .alarm-colon { font-size: 34px; font-weight: 700; margin: 0 10px; }
+  .alarm-actions { display: -webkit-flex; display: flex; margin-top: 22px; }
+  .alarm-actions button {
+    -webkit-flex: 1; flex: 1; font-family: inherit; font-size: 20px; font-weight: 700;
+    border-radius: 14px; padding: 14px 0; min-height: 54px; cursor: pointer;
+  }
+  .alarm-test-btn { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.45); margin-right: 12px; }
+  .alarm-save-btn { color: #3a1c00; background: #ffb347; border: none; }
+  .alarm-cancel-btn {
+    display: block; width: 100%; margin-top: 12px; font-family: inherit;
+    font-size: 18px; color: #fff; background: transparent;
+    border: 1px solid rgba(255,255,255,.4); border-radius: 14px;
+    padding: 12px 0; min-height: 50px; cursor: pointer;
+  }
+  .ringing {
+    display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50;
+    text-align: center; cursor: pointer;
+    -webkit-animation: ringflash 1s steps(1) infinite; animation: ringflash 1s steps(1) infinite;
+  }
+  .ringing.open { display: block; }
+  @-webkit-keyframes ringflash {
+    0% { background: #b84a6e; } 50% { background: #ffb347; } 100% { background: #b84a6e; }
+  }
+  @keyframes ringflash {
+    0% { background: #b84a6e; } 50% { background: #ffb347; } 100% { background: #b84a6e; }
+  }
+  .ringing-inner { position: absolute; left: 0; right: 0; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); padding: 0 24px; }
+  .ringing-label { font-size: 34px; font-weight: 700; letter-spacing: 6px; color: #fff; text-shadow: 0 3px 18px rgba(0,0,0,.5); }
+  .ringing-time { font-size: 24vw; line-height: 1.05; font-weight: 800; color: #fff; text-shadow: 0 6px 34px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
+  .ringing-hint { font-size: 20px; color: #fff; opacity: .95; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  .ringing-btns { margin-top: 26px; }
+  .ringing-btns button {
+    font-family: inherit; font-size: 24px; font-weight: 800; border-radius: 16px;
+    padding: 16px 34px; min-height: 64px; cursor: pointer; margin: 0 8px 12px 8px;
+  }
+  .snooze-btn { color: #3a1c00; background: #fff; border: none; }
+  .stop-btn { color: #fff; background: rgba(10,14,34,.55); border: 2px solid #fff; }
+
+  /* ---------- 天氣 ---------- */
+  .weather-row { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; }
+  .weather-card { -webkit-flex: 1; flex: 1; }
+  .weather-card + .weather-card { margin-left: 18px; }
+  .w-city { font-size: 1.3125em; font-weight: 700; letter-spacing: 4px; }
+  .w-main { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 4px; }
+  .w-icon { font-size: 2.875em; line-height: 1; margin-right: 14px; }
+  .w-temp { font-size: 3.25em; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .w-cond { font-size: 1.25em; margin-left: 12px; opacity: .95; }
+  .w-detail { font-size: 1.0625em; line-height: 1.65; opacity: .92; margin-top: 6px; }
+  .w-fail { font-size: 1.25em; line-height: 1.6; padding: 14px 0 6px 0; }
+  .w-foot { font-size: 0.875em; opacity: .75; margin: 12px 4px 0 4px; }
+  .w-foot a { color: #fff; }
+  .retry-btn {
+    font-family: inherit; font-size: 1.0625em; color: #fff;
+    background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.5);
+    border-radius: 12px; padding: 10px 22px; min-height: 44px; cursor: pointer;
+  }
+
+  /* ---------- 月曆 ---------- */
+  .cal-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 10px; }
+  .cal-title { -webkit-flex: 1; flex: 1; text-align: center; font-size: 1.625em; font-weight: 700; letter-spacing: 2px; }
+  .cal-nav {
+    font-family: inherit; font-size: 24px; color: #fff; width: 46px; height: 46px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 50%; cursor: pointer; line-height: 1;
+  }
+  .cal-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .cal-table th { font-size: 1.0625em; font-weight: 700; padding: 6px 0; opacity: .85; }
+  .cal-table th.sun { color: #ffb3ab; }
+  .cal-table th.sat { color: #a8d8ff; }
+  .cal-table td { text-align: center; padding: 2px 0 3px 0; vertical-align: top; }
+  .cal-day {
+    display: inline-block; width: 1.8em; height: 1.8em;
+    line-height: 1.8em; border-radius: 50%;
+    font-size: 1.3125em; font-variant-numeric: tabular-nums;
+  }
+  .cal-day.other { opacity: .32; }
+  .cal-day.sun { color: #ffb3ab; }
+  .cal-day.sat { color: #a8d8ff; }
+  .cal-day.holiday { color: #ff9d94; font-weight: 800; }
+  .cal-day.holiday.other { opacity: .55; }
+  .cal-day.today { background: #ffb347; color: #3a1c00; font-weight: 800; box-shadow: 0 4px 16px rgba(255,170,60,.55); }
+  .cal-day.today.holiday { box-shadow: 0 0 0 3px #ff6b5e, 0 4px 16px rgba(255,170,60,.55); }
+  .cal-label {
+    display: block; height: 15px; line-height: 15px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0;
+    white-space: nowrap; overflow: hidden; color: #ffc9be;
+  }
+  .cal-label.makeup { color: #ffd9a0; }
+  .cal-label.other { opacity: .55; }
+  body[data-font="0.85"] .cal-label { font-size: 11px; }
+  .cal-holidays {
+    margin-top: 8px; padding-top: 9px;
+    border-top: 1px solid rgba(255,255,255,.18);
+    font-size: 0.9375em; line-height: 1.65;
+  }
+  .cal-holidays .h-name { color: #ffc9be; font-weight: 700; }
+  .cal-holidays .h-makeup { color: #ffd9a0; font-weight: 700; }
+  .cal-holidays .h-none { opacity: .8; }
+  .holiday-tag {
+    display: inline-block; margin-left: 12px; padding: 2px 14px;
+    border-radius: 999px; background: #ff6b5e; color: #fff;
+    font-size: .62em; font-weight: 800; letter-spacing: 2px; vertical-align: middle;
+  }
+  .cal-today-btn {
+    display: block; margin: 10px auto 0 auto; font-family: inherit;
+    font-size: 1em; color: #fff; min-height: 40px; padding: 6px 20px;
+    background: transparent; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; cursor: pointer;
+  }
+
+  /* ---------- 待辦 ---------- */
+  .todo-card { margin-top: 18px; }
+  .todo-title { font-size: 1.375em; font-weight: 700; letter-spacing: 3px; margin-bottom: 12px; }
+  .todo-add { display: -webkit-flex; display: flex; -webkit-flex-direction: row; flex-direction: row; }
+  .todo-input {
+    -webkit-flex: 1; flex: 1; min-width: 0; font-family: inherit;
+    font-size: 1.1875em; color: #fff; min-height: 50px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.4);
+    border-radius: 14px; padding: 10px 14px; outline: none;
+  }
+  .todo-input::-webkit-input-placeholder { color: rgba(255,255,255,.65); }
+  .todo-add-btn {
+    font-family: inherit; font-size: 1.1875em; font-weight: 700;
+    color: #3a1c00; background: #ffb347; border: none; border-radius: 14px;
+    padding: 10px 22px; margin-left: 10px; min-height: 50px; cursor: pointer;
+  }
+  .todo-list { list-style: none; margin: 12px 0 0 0; padding: 0; max-height: 32vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .todo-item {
+    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,.16);
+  }
+  .todo-check {
+    -webkit-flex: none; flex: none; width: 38px; height: 38px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.65); background: transparent; color: #fff;
+    font-size: 20px; line-height: 1; cursor: pointer; padding: 0;
+  }
+  .todo-item.done .todo-check { background: #57c785; border-color: #57c785; }
+  .todo-text { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 1.25em; line-height: 1.45; margin: 0 12px; word-wrap: break-word; }
+  .todo-item.done .todo-text { opacity: .5; text-decoration: line-through; }
+  .todo-del {
+    -webkit-flex: none; flex: none; width: 40px; height: 40px; border-radius: 50%;
+    border: none; background: rgba(255,255,255,.12); color: #fff;
+    font-size: 20px; line-height: 1; cursor: pointer; padding: 0;
+  }
+  .todo-empty { font-size: 1.125em; opacity: .75; padding: 12px 2px 4px 2px; }
+  .todo-foot { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 10px; }
+  .todo-note { -webkit-flex: 1; flex: 1; font-size: 0.875em; opacity: .7; }
+  .todo-clear {
+    font-family: inherit; font-size: 0.9375em; color: #fff; min-height: 40px;
+    background: transparent; border: 1px solid rgba(255,255,255,.4);
+    border-radius: 999px; padding: 6px 16px; cursor: pointer;
+  }
+
+  /* ---------- 設定 ---------- */
+  .gear-btn {
+    position: fixed; top: 16px; right: 16px; z-index: 20;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(10,14,34,.45); border: 1px solid rgba(255,255,255,.4);
+    color: #fff; font-size: 26px; line-height: 1; cursor: pointer; padding: 0;
+  }
+  .overlay {
+    display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(4,6,18,.62);
+  }
+  .overlay.open { display: block; }
+  .panel {
+    position: absolute; left: 50%; top: 50%; width: 92%; max-width: 560px;
+    -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%);
+    background: #1b2140; border: 1px solid rgba(255,255,255,.3); border-radius: 24px;
+    padding: 26px 28px; max-height: 92%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  .panel h2 { margin: 0 0 18px 0; font-size: 26px; letter-spacing: 3px; }
+  .set-label { font-size: 18px; font-weight: 700; letter-spacing: 2px; margin: 18px 0 10px 0; opacity: .92; }
+  .seg { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .seg button {
+    font-family: inherit; font-size: 18px; color: #fff; min-height: 50px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35);
+    border-radius: 14px; padding: 10px 20px; margin: 0 10px 10px 0; cursor: pointer;
+  }
+  .seg button.on { background: #ffb347; color: #3a1c00; font-weight: 800; border-color: #ffb347; }
+  .swatch { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .swatch i { display: inline-block; width: 26px; height: 26px; border-radius: 50%; margin-right: 10px; border: 1px solid rgba(255,255,255,.6); }
+  .panel .hint { font-size: 16px; line-height: 1.75; opacity: .85; margin-top: 20px; }
+  .close-btn {
+    display: block; width: 100%; margin-top: 22px; font-family: inherit;
+    font-size: 20px; font-weight: 700; color: #3a1c00; background: #ffb347;
+    border: none; border-radius: 14px; padding: 14px 0; min-height: 54px; cursor: pointer;
+  }
+
+  .err-box {
+    display: none; position: relative; z-index: 40; margin: 14px 18px 0 18px;
+    background: #7a1f1f; color: #fff; border: 1px solid rgba(255,255,255,.6);
+    border-radius: 14px; padding: 12px 16px; font-size: 16px; line-height: 1.6;
+  }
+  .err-box.open { display: block; }
+  .noscript-note {
+    position: relative; z-index: 40; margin: 14px 18px 0 18px;
+    background: rgba(10,14,34,.6); border: 1px solid rgba(255,255,255,.5);
+    border-radius: 14px; padding: 12px 16px; font-size: 17px; line-height: 1.6;
+  }
+
+  /* ---------- 直向 / 窄螢幕 ---------- */
+  @media (orientation: portrait), (max-width: 820px) {
+    .app { -webkit-flex-direction: column; flex-direction: column; padding: 22px 18px 28px 18px; }
+    .left { padding-right: 0; -webkit-justify-content: flex-start; justify-content: flex-start; }
+    .right { min-width: 0; max-width: none; margin-top: 18px; -webkit-justify-content: flex-start; justify-content: flex-start; }
+    .clock { font-size: 26vw; }
+    .seconds { font-size: 7vw; }
+    .date-line { font-size: 1.4375em; padding-right: 64px; }
+    body[data-font="0.85"] .clock { font-size: 23vw; }
+    body[data-font="1.15"] .clock { font-size: 27vw; }
+    body[data-font="1.3"]  .clock { font-size: 28vw; }
+    .weather-row { -webkit-flex-direction: column; flex-direction: column; }
+    .weather-card + .weather-card { margin-left: 0; margin-top: 14px; }
+  }
+</style>
+</head>
+<body data-bg="dusk">
+<div class="glow"></div>
+
+<button class="gear-btn" id="gearBtn" type="button" aria-label="設定">⚙</button>
+
+<div class="err-box" id="errBox" role="alert"></div>
+<noscript><div class="noscript-note">這個時鐘需要 JavaScript 才能運作。請到「設定 → Safari → 進階」開啟 JavaScript，再重新整理這一頁。</div></noscript>
+
+<div class="app">
+  <section class="left">
+    <p class="date-line" id="dateLine">載入中…</p>
+    <div class="clock-wrap" id="clockWrap" role="button" tabindex="0" aria-label="點擊設定鬧鐘" title="點擊設定鬧鐘">
+      <span class="clock" id="clock">--<span class="colon">:</span>--</span>
+      <span class="sec-col"><span class="seconds" id="seconds">--</span><span class="ampm" id="ampm"></span></span>
+    </div>
+    <p class="tz-note">台北時間<span class="alarm-note" id="alarmNote">⏰ 點時鐘設定鬧鐘</span></p>
+
+    <div class="weather-row">
+      <div class="card weather-card" id="wCard0">
+        <div class="w-city">台北</div>
+        <div class="w-fail">天氣載入中…</div>
+      </div>
+      <div class="card weather-card" id="wCard1">
+        <div class="w-city">新竹</div>
+        <div class="w-fail">天氣載入中…</div>
+      </div>
+    </div>
+    <p class="w-foot" id="weatherFoot">天氣資料：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+  </section>
+
+  <section class="right">
+    <div class="card">
+      <div class="cal-head">
+        <button class="cal-nav" id="calPrev" type="button" aria-label="上個月">‹</button>
+        <div class="cal-title" id="calTitle"></div>
+        <button class="cal-nav" id="calNext" type="button" aria-label="下個月">›</button>
+      </div>
+      <table class="cal-table" id="calTable"></table>
+      <div class="cal-holidays" id="calHolidays"></div>
+      <button class="cal-today-btn" id="calToday" type="button">回到本月</button>
+    </div>
+
+    <div class="card todo-card">
+      <div class="todo-title">待辦事項</div>
+      <form class="todo-add" id="todoForm">
+        <input class="todo-input" id="todoInput" type="text" placeholder="輸入待辦，按新增" autocomplete="off" />
+        <button class="todo-add-btn" type="submit">新增</button>
+      </form>
+      <ul class="todo-list" id="todoList"></ul>
+      <div class="todo-foot">
+        <span class="todo-note">待辦只存在這台裝置</span>
+        <button class="todo-clear" id="todoClear" type="button">清除已完成</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel" role="dialog" aria-label="設定">
+    <h2>⚙ 設定</h2>
+
+    <div class="set-label">時間格式</div>
+    <div class="seg" id="segHour">
+      <button type="button" data-v="24">24 小時</button>
+      <button type="button" data-v="12">12 小時</button>
+    </div>
+
+    <div class="set-label">背景</div>
+    <div class="seg" id="segBg">
+      <button type="button" class="swatch" data-v="dusk"><i style="background:linear-gradient(160deg,#5b2a6e,#f2994a)"></i>黃昏</button>
+      <button type="button" class="swatch" data-v="night"><i style="background:linear-gradient(160deg,#04070f,#1d3a5f)"></i>夜空</button>
+      <button type="button" class="swatch" data-v="ocean"><i style="background:linear-gradient(160deg,#0a5c7a,#11998e)"></i>海洋</button>
+      <button type="button" class="swatch" data-v="dawn"><i style="background:linear-gradient(160deg,#c06c84,#f8b195)"></i>晨光</button>
+      <button type="button" class="swatch" data-v="black"><i style="background:#000"></i>純黑</button>
+    </div>
+
+    <div class="set-label">字體大小</div>
+    <div class="seg" id="segFont">
+      <button type="button" data-v="0.85">小</button>
+      <button type="button" data-v="1">標準</button>
+      <button type="button" data-v="1.15">大</button>
+      <button type="button" data-v="1.3">特大</button>
+    </div>
+
+    <div class="set-label">台灣假日資料來源</div>
+    <p class="hint" style="margin-top:0">
+      月曆紅字為假日、橘字「補假」為補假日，依行政院人事行政總處公布的
+      <a href="https://www.dgpa.gov.tw/information?uid=2&amp;pid=12599" target="_blank" rel="noopener" style="color:#ffd9a0">115 年（2026）辦公日曆表</a>與
+      <a href="https://www.dgpa.gov.tw/information?uid=41&amp;pid=12983" target="_blank" rel="noopener" style="color:#ffd9a0">116 年（2027）辦公日曆表</a>標示；
+      未公布的年份不標示，以人事行政總處最新公告為準。
+    </p>
+
+    <p class="hint">
+      iPad 全螢幕放法：Safari 分享按鈕 →「加入主畫面」，之後點主畫面圖示開啟；
+      再到「設定 → 螢幕顯示與亮度 → 自動鎖定」改「永不」，插著電就能常亮當桌邊時鐘。
+    </p>
+    <button class="close-btn" id="closeBtn" type="button">完成</button>
+  </div>
+</div>
+
+<div class="overlay" id="alarmOverlay">
+  <div class="panel" role="dialog" aria-label="鬧鐘設定">
+    <h2>⏰ 鬧鐘</h2>
+
+    <div class="set-label">鬧鐘時間（台北時間）</div>
+    <div class="alarm-time-row">
+      <select id="alarmHour" aria-label="時"></select>
+      <span class="alarm-colon">:</span>
+      <select id="alarmMinute" aria-label="分"></select>
+    </div>
+
+    <div class="set-label">開關</div>
+    <div class="seg" id="segAlarmOn">
+      <button type="button" data-v="on">開啟</button>
+      <button type="button" data-v="off">關閉</button>
+    </div>
+
+    <div class="set-label">重複</div>
+    <div class="seg" id="segAlarmRepeat">
+      <button type="button" data-v="daily">每天</button>
+      <button type="button" data-v="once">只響一次</button>
+    </div>
+
+    <p class="hint">
+      注意：iPad 螢幕鎖定、瀏覽器關閉或切到背景時，鬧鐘不會響。
+      要讓這一頁保持常亮開啟、音量打開，才會有效。鬧鐘設定只存在這台裝置。
+    </p>
+
+    <div class="alarm-actions">
+      <button class="alarm-test-btn" id="alarmTestBtn" type="button">試聽聲音</button>
+      <button class="alarm-save-btn" id="alarmSaveBtn" type="button">儲存鬧鐘</button>
+    </div>
+    <button class="alarm-cancel-btn" id="alarmCancelBtn" type="button">取消</button>
+  </div>
+</div>
+
+<div class="ringing" id="ringing" role="alertdialog" aria-label="鬧鐘響鈴">
+  <div class="ringing-inner">
+    <div class="ringing-label">⏰ 鬧鐘時間到了</div>
+    <div class="ringing-time" id="ringingTime">--:--</div>
+    <div class="ringing-hint">點任意處停止</div>
+    <div class="ringing-btns">
+      <button class="snooze-btn" id="snoozeBtn" type="button">貪睡 5 分鐘</button>
+      <button class="stop-btn" id="stopBtn" type="button">停止鬧鐘</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 本機儲存（舊 Safari 相容寫法） ---------- */
+  var store = {
+    get: function (key, fallback) {
+      try {
+        var v = window.localStorage.getItem(key);
+        return v === null ? fallback : JSON.parse(v);
+      } catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+  };
+
+  var settings = store.get("ipad-clock-settings", { hour: "24", bg: "dusk", font: "1" });
+  var todos = store.get("ipad-clock-todos", []);
+  if (!todos || typeof todos.length !== "number") { todos = []; }
+
+  var alarm = store.get("ipad-clock-alarm", { enabled: false, hour: 7, minute: 0, repeat: "daily", lastFired: "", snoozeUntil: 0 });
+  if (!alarm || typeof alarm !== "object") { alarm = { enabled: false, hour: 7, minute: 0, repeat: "daily", lastFired: "", snoozeUntil: 0 }; }
+  alarm.enabled = !!alarm.enabled;
+  alarm.hour = Math.min(23, Math.max(0, parseInt(alarm.hour, 10) || 0));
+  alarm.minute = Math.min(59, Math.max(0, parseInt(alarm.minute, 10) || 0));
+  if (alarm.repeat !== "once") { alarm.repeat = "daily"; }
+  if (typeof alarm.lastFired !== "string") { alarm.lastFired = ""; }
+  alarm.snoozeUntil = Number(alarm.snoozeUntil) || 0;
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  /* ---------- 台北時間（不依賴裝置時區） ---------- */
+  function taipeiNow() {
+    var now = new Date();
+    var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    return new Date(utc + 8 * 3600000);
+  }
+
+  var WEEK = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+  /* ---------- 台灣假日（人事行政總處 115、116 年辦公日曆表） ----------
+     格式：日期: [格內短名, 全名, 1=補假]；未公布年份不列、不推測 */
+  var HOLIDAYS = {
+    /* 2026 年（民國 115 年） */
+    "2026-1-1": ["元旦", "元旦（開國紀念日）", 0],
+    "2026-2-15": ["小年夜", "小年夜（除夕前一日）", 0],
+    "2026-2-16": ["除夕", "除夕", 0],
+    "2026-2-17": ["春節", "春節（初一）", 0],
+    "2026-2-18": ["春節", "春節（初二）", 0],
+    "2026-2-19": ["春節", "春節（初三）", 0],
+    "2026-2-20": ["補假", "春節補假", 1],
+    "2026-2-27": ["補假", "和平紀念日補假", 1],
+    "2026-2-28": ["和平", "和平紀念日", 0],
+    "2026-4-3": ["補假", "兒童節補假", 1],
+    "2026-4-4": ["兒童", "兒童節", 0],
+    "2026-4-5": ["清明", "清明節", 0],
+    "2026-4-6": ["補假", "清明節補假", 1],
+    "2026-5-1": ["勞動", "勞動節", 0],
+    "2026-6-19": ["端午", "端午節", 0],
+    "2026-9-25": ["中秋", "中秋節", 0],
+    "2026-9-28": ["教師", "教師節", 0],
+    "2026-10-9": ["補假", "國慶日補假", 1],
+    "2026-10-10": ["國慶", "國慶日", 0],
+    "2026-10-25": ["光復", "光復節", 0],
+    "2026-10-26": ["補假", "光復節補假", 1],
+    "2026-12-25": ["行憲", "行憲紀念日", 0],
+    /* 2027 年（民國 116 年） */
+    "2027-1-1": ["元旦", "元旦（開國紀念日）", 0],
+    "2027-2-4": ["小年夜", "小年夜（除夕前一日）", 0],
+    "2027-2-5": ["除夕", "除夕", 0],
+    "2027-2-6": ["春節", "春節（初一）", 0],
+    "2027-2-7": ["春節", "春節（初二）", 0],
+    "2027-2-8": ["春節", "春節（初三）", 0],
+    "2027-2-9": ["補假", "春節補假", 1],
+    "2027-2-10": ["補假", "春節補假", 1],
+    "2027-2-28": ["和平", "和平紀念日", 0],
+    "2027-3-1": ["補假", "和平紀念日補假", 1],
+    "2027-4-4": ["兒童", "兒童節", 0],
+    "2027-4-5": ["清明", "清明節", 0],
+    "2027-4-6": ["補假", "兒童節補假", 1],
+    "2027-4-30": ["補假", "勞動節補假", 1],
+    "2027-5-1": ["勞動", "勞動節", 0],
+    "2027-6-9": ["端午", "端午節", 0],
+    "2027-9-15": ["中秋", "中秋節", 0],
+    "2027-9-28": ["教師", "教師節", 0],
+    "2027-10-10": ["國慶", "國慶日", 0],
+    "2027-10-11": ["補假", "國慶日補假", 1],
+    "2027-10-25": ["光復", "光復節", 0],
+    "2027-12-24": ["補假", "行憲紀念日補假", 1],
+    "2027-12-25": ["行憲", "行憲紀念日", 0],
+    "2027-12-31": ["補假", "2028 年元旦補假", 1]
+  };
+  function holidayOf(y, m, d) { /* m 為 0 起算 */
+    return HOLIDAYS[y + "-" + (m + 1) + "-" + d] || null;
+  }
+  var lastDayKey = "";
+  var viewYear = null, viewMonth = null; /* 月曆目前顯示的年月 */
+
+  function renderClock() {
+    var t = taipeiNow();
+    var h = t.getHours(), m = t.getMinutes(), s = t.getSeconds();
+    var ampm = "";
+    var hh = h;
+    if (settings.hour === "12") {
+      ampm = h < 12 ? "上午" : "下午";
+      hh = h % 12;
+      if (hh === 0) { hh = 12; }
+    }
+    $("clock").innerHTML = pad(hh) + '<span class="colon">:</span>' + pad(m);
+    $("seconds").textContent = pad(s);
+    $("ampm").textContent = ampm;
+    $("ampm").style.display = ampm ? "block" : "none";
+    var todayHoliday = holidayOf(t.getFullYear(), t.getMonth(), t.getDate());
+    $("dateLine").innerHTML =
+      t.getFullYear() + " 年 " + (t.getMonth() + 1) + " 月 " + t.getDate() + " 日　" +
+      WEEK[t.getDay()] + '　<span class="roc">民國 ' + (t.getFullYear() - 1911) + " 年</span>" +
+      (todayHoliday ? '<span class="holiday-tag">' + todayHoliday[1] + "</span>" : "");
+
+    var dayKey = t.getFullYear() + "-" + t.getMonth() + "-" + t.getDate();
+    if (dayKey !== lastDayKey) {
+      var first = (lastDayKey === "");
+      lastDayKey = dayKey;
+      if (first || (viewYear === t.getFullYear() && viewMonth === t.getMonth())) {
+        viewYear = t.getFullYear(); viewMonth = t.getMonth();
+      }
+      renderCalendar();
+    }
+    checkAlarm(t);
+  }
+
+  /* ---------- 月曆 ---------- */
+  function renderCalendar() {
+    var t = taipeiNow();
+    if (viewYear === null) { viewYear = t.getFullYear(); viewMonth = t.getMonth(); }
+    $("calTitle").textContent = viewYear + " 年 " + (viewMonth + 1) + " 月";
+
+    var firstDow = new Date(viewYear, viewMonth, 1).getDay();
+    var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    var daysInPrev = new Date(viewYear, viewMonth, 0).getDate();
+    var prevYear = viewMonth === 0 ? viewYear - 1 : viewYear;
+    var prevMonth = viewMonth === 0 ? 11 : viewMonth - 1;
+    var nextYear = viewMonth === 11 ? viewYear + 1 : viewYear;
+    var nextMonth = viewMonth === 11 ? 0 : viewMonth + 1;
+    var cells = [];
+    var i, d;
+    for (i = firstDow - 1; i >= 0; i--) {
+      cells.push({ year: prevYear, month: prevMonth, day: daysInPrev - i, other: true });
+    }
+    for (d = 1; d <= daysInMonth; d++) {
+      cells.push({ year: viewYear, month: viewMonth, day: d, other: false });
+    }
+    var tail = 1;
+    while (cells.length % 7 !== 0) {
+      cells.push({ year: nextYear, month: nextMonth, day: tail, other: true });
+      tail++;
+    }
+
+    var html = "<tr>" +
+      '<th class="sun">日</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th class="sat">六</th></tr>';
+    for (i = 0; i < cells.length; i++) {
+      if (i % 7 === 0) { html += "<tr>"; }
+      var c = cells[i];
+      var dow = i % 7;
+      var hol = holidayOf(c.year, c.month, c.day);
+      var cls = "cal-day";
+      if (hol) { cls += " holiday"; }
+      else if (dow === 0) { cls += " sun"; }
+      else if (dow === 6) { cls += " sat"; }
+      if (c.other) { cls += " other"; }
+      if (c.year === t.getFullYear() && c.month === t.getMonth() && c.day === t.getDate()) {
+        cls += " today";
+      }
+      var label = "";
+      if (hol) {
+        label = '<span class="cal-label' + (hol[2] ? " makeup" : "") +
+          (c.other ? " other" : "") + '">' + hol[0] + "</span>";
+      } else {
+        label = '<span class="cal-label"></span>';
+      }
+      html += '<td><span class="' + cls + '"' +
+        (hol ? ' title="' + hol[1] + '"' : "") + ">" + c.day + "</span>" + label + "</td>";
+      if (i % 7 === 6) { html += "</tr>"; }
+    }
+    $("calTable").innerHTML = html;
+
+    /* 本月假日清單（全名）；未公布年份明示，不推測 */
+    var listHtml = "";
+    if (viewYear < 2026 || viewYear > 2027) {
+      listHtml = '<span class="h-none">' + viewYear +
+        " 年台灣假日" + (viewYear > 2027 ? "尚未公布" : "未收錄") +
+        "，本頁收錄 2026–2027 年。</span>";
+    } else {
+      var parts = [];
+      for (d = 1; d <= daysInMonth; d++) {
+        var h = holidayOf(viewYear, viewMonth, d);
+        if (h) {
+          parts.push((viewMonth + 1) + "/" + d + ' <span class="' +
+            (h[2] ? "h-makeup" : "h-name") + '">' + h[1] + "</span>");
+        }
+      }
+      listHtml = parts.length
+        ? "本月假日：" + parts.join("　")
+        : '<span class="h-none">本月沒有國定假日。</span>';
+    }
+    $("calHolidays").innerHTML = listHtml;
+    $("calToday").style.display =
+      (viewYear === t.getFullYear() && viewMonth === t.getMonth()) ? "none" : "block";
+  }
+
+  $("calPrev").onclick = function () {
+    viewMonth--;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    renderCalendar();
+  };
+  $("calNext").onclick = function () {
+    viewMonth++;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar();
+  };
+  $("calToday").onclick = function () {
+    var t = taipeiNow();
+    viewYear = t.getFullYear(); viewMonth = t.getMonth();
+    renderCalendar();
+  };
+
+  /* ---------- 天氣（Open-Meteo 公開 API，免金鑰） ---------- */
+  var CITIES = [
+    { name: "台北", lat: "25.033", lon: "121.5654" },
+    { name: "新竹", lat: "24.8138", lon: "120.9675" }
+  ];
+
+  function weatherText(code) {
+    if (code === 0) { return ["☀", "晴天"]; }
+    if (code === 1 || code === 2) { return ["⛅", "多雲時晴"]; }
+    if (code === 3) { return ["☁", "陰天"]; }
+    if (code === 45 || code === 48) { return ["☁", "有霧"]; }
+    if (code >= 51 && code <= 57) { return ["☂", "毛毛雨"]; }
+    if (code >= 61 && code <= 67) { return ["☂", "下雨"]; }
+    if (code >= 71 && code <= 77) { return ["❄", "下雪"]; }
+    if (code >= 80 && code <= 82) { return ["☂", "陣雨"]; }
+    if (code === 85 || code === 86) { return ["❄", "陣雪"]; }
+    if (code >= 95) { return ["⚡", "雷雨"]; }
+    return ["☁", "天氣不明"];
+  }
+
+  function renderWeatherFail(idx) {
+    var card = $("wCard" + idx);
+    card.innerHTML =
+      '<div class="w-city">' + CITIES[idx].name + "</div>" +
+      '<div class="w-fail">天氣未取得（網路或服務暫時無法連線）</div>' +
+      '<button type="button" class="retry-btn">重新取得天氣</button>';
+    var btns = document.getElementsByClassName("retry-btn");
+    for (var i = 0; i < btns.length; i++) { btns[i].onclick = loadWeather; }
+  }
+
+  function renderWeather(idx, data) {
+    var cur = data.current || {};
+    var daily = data.daily || {};
+    var wt = weatherText(Number(cur.weather_code));
+    var hi = daily.temperature_2m_max ? Math.round(Number(daily.temperature_2m_max[0])) : "--";
+    var lo = daily.temperature_2m_min ? Math.round(Number(daily.temperature_2m_min[0])) : "--";
+    var rain = (daily.precipitation_probability_max && daily.precipitation_probability_max[0] !== null)
+      ? Math.round(Number(daily.precipitation_probability_max[0])) + "%" : "未提供";
+    $("wCard" + idx).innerHTML =
+      '<div class="w-city">' + CITIES[idx].name + "</div>" +
+      '<div class="w-main"><span class="w-icon">' + wt[0] + '</span>' +
+      '<span class="w-temp">' + Math.round(Number(cur.temperature_2m)) + "°C</span>" +
+      '<span class="w-cond">' + wt[1] + "</span></div>" +
+      '<div class="w-detail">今日 ' + lo + "° ~ " + hi + "°C　降雨機率 " + rain + "<br>" +
+      "濕度 " + Math.round(Number(cur.relative_humidity_2m)) + "%　風速 " + Math.round(Number(cur.wind_speed_10m)) + " km/h</div>";
+  }
+
+  function loadWeather() {
+    var url = "https://api.open-meteo.com/v1/forecast" +
+      "?latitude=" + CITIES[0].lat + "," + CITIES[1].lat +
+      "&longitude=" + CITIES[0].lon + "," + CITIES[1].lon +
+      "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+      "&timezone=Asia%2FTaipei&forecast_days=1";
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", url, true);
+    try { xhr.timeout = 15000; } catch (e) {}
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      var ok = false;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          if (data && data.length === 2 && data[0].current && data[1].current) {
+            renderWeather(0, data[0]);
+            renderWeather(1, data[1]);
+            var t = taipeiNow();
+            $("weatherFoot").innerHTML =
+              "天氣更新 " + pad(t.getHours()) + ":" + pad(t.getMinutes()) +
+              '　資料：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>';
+            ok = true;
+          }
+        } catch (e) { ok = false; }
+      }
+      if (!ok) { renderWeatherFail(0); renderWeatherFail(1); }
+    };
+    xhr.ontimeout = function () { renderWeatherFail(0); renderWeatherFail(1); };
+    xhr.onerror = function () { renderWeatherFail(0); renderWeatherFail(1); };
+    xhr.send();
+  }
+
+  /* ---------- 待辦（存這台裝置） ---------- */
+  function saveTodos() { store.set("ipad-clock-todos", todos); }
+
+  function renderTodos() {
+    var list = $("todoList");
+    list.innerHTML = "";
+    if (todos.length === 0) {
+      var empty = document.createElement("li");
+      empty.className = "todo-empty";
+      empty.textContent = "目前沒有待辦，在上面輸入新增。";
+      list.appendChild(empty);
+      return;
+    }
+    for (var i = 0; i < todos.length; i++) {
+      (function (idx) {
+        var item = todos[idx];
+        var li = document.createElement("li");
+        li.className = "todo-item" + (item.done ? " done" : "");
+
+        var check = document.createElement("button");
+        check.type = "button";
+        check.className = "todo-check";
+        check.textContent = item.done ? "✓" : "";
+        check.setAttribute("aria-label", item.done ? "標記未完成" : "標記完成");
+        check.onclick = function () {
+          todos[idx].done = !todos[idx].done;
+          saveTodos(); renderTodos();
+        };
+
+        var text = document.createElement("span");
+        text.className = "todo-text";
+        text.textContent = item.text;
+
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "todo-del";
+        del.textContent = "×";
+        del.setAttribute("aria-label", "刪除待辦");
+        del.onclick = function () {
+          todos.splice(idx, 1);
+          saveTodos(); renderTodos();
+        };
+
+        li.appendChild(check);
+        li.appendChild(text);
+        li.appendChild(del);
+        list.appendChild(li);
+      })(i);
+    }
+  }
+
+  $("todoForm").onsubmit = function (ev) {
+    if (ev && ev.preventDefault) { ev.preventDefault(); }
+    var input = $("todoInput");
+    var text = input.value.replace(/^\s+|\s+$/g, "");
+    if (!text) { return false; }
+    todos.push({ text: text, done: false });
+    input.value = "";
+    saveTodos(); renderTodos();
+    return false;
+  };
+
+  $("todoClear").onclick = function () {
+    var kept = [];
+    for (var i = 0; i < todos.length; i++) {
+      if (!todos[i].done) { kept.push(todos[i]); }
+    }
+    todos = kept;
+    saveTodos(); renderTodos();
+  };
+
+  /* ---------- 鬧鐘 ---------- */
+  var audioCtx = null;
+  var ringing = false;
+  var ringTimer = null;
+  var draftEnabled = alarm.enabled;
+  var draftRepeat = alarm.repeat;
+
+  function saveAlarm() { store.set("ipad-clock-alarm", alarm); }
+
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { return false; }
+      if (!audioCtx) { audioCtx = new AC(); }
+      if (audioCtx.state === "suspended" && audioCtx.resume) { audioCtx.resume(); }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function beepAt(delay, freq, dur) {
+    if (!audioCtx) { return; }
+    try {
+      var t0 = audioCtx.currentTime + delay;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.28, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+
+  function testBeep() {
+    if (!unlockAudio()) { return; }
+    beepAt(0, 880, 0.22);
+    beepAt(0.3, 880, 0.22);
+  }
+
+  function ringBeeps() {
+    beepAt(0, 880, 0.2);
+    beepAt(0.28, 880, 0.2);
+    beepAt(0.56, 1174, 0.28);
+  }
+
+  function alarmTimeText() { return pad(alarm.hour) + ":" + pad(alarm.minute); }
+
+  function updateAlarmNote() {
+    var note = $("alarmNote");
+    if (alarm.snoozeUntil > Date.now()) {
+      var st = new Date(taipeiNow().getTime() + (alarm.snoozeUntil - Date.now()));
+      note.textContent = "⏰ 貪睡至 " + pad(st.getHours()) + ":" + pad(st.getMinutes());
+      note.className = "alarm-note on";
+      return;
+    }
+    if (!alarm.enabled) {
+      note.textContent = "⏰ 點時鐘設定鬧鐘";
+      note.className = "alarm-note";
+      return;
+    }
+    var t = taipeiNow();
+    var nowMin = t.getHours() * 60 + t.getMinutes();
+    var alarmMin = alarm.hour * 60 + alarm.minute;
+    var when = alarmMin > nowMin ? "今天" : "明天";
+    note.textContent = "⏰ 鬧鐘 " + when + " " + alarmTimeText() + (alarm.repeat === "daily" ? "（每天）" : "（一次）");
+    note.className = "alarm-note on";
+  }
+
+  function startRinging() {
+    if (ringing) { return; }
+    ringing = true;
+    alarm.snoozeUntil = 0;
+    saveAlarm();
+    var t = taipeiNow();
+    $("ringingTime").textContent = pad(t.getHours()) + ":" + pad(t.getMinutes());
+    $("ringing").className = "ringing open";
+    unlockAudio();
+    ringBeeps();
+    if (ringTimer) { window.clearInterval(ringTimer); }
+    ringTimer = window.setInterval(ringBeeps, 1400);
+    updateAlarmNote();
+  }
+
+  function stopRinging(snooze) {
+    if (!ringing) { return; }
+    ringing = false;
+    if (ringTimer) { window.clearInterval(ringTimer); ringTimer = null; }
+    $("ringing").className = "ringing";
+    if (snooze) {
+      alarm.snoozeUntil = Date.now() + 5 * 60 * 1000;
+    } else if (alarm.repeat === "once") {
+      alarm.enabled = false;
+      alarm.snoozeUntil = 0;
+    }
+    saveAlarm();
+    updateAlarmNote();
+  }
+
+  function checkAlarm(t) {
+    if (ringing) { return; }
+    if (alarm.snoozeUntil && Date.now() >= alarm.snoozeUntil) {
+      startRinging();
+      return;
+    }
+    if (!alarm.enabled) { return; }
+    if (t.getHours() === alarm.hour && t.getMinutes() === alarm.minute) {
+      var key = t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate() + " " + alarmTimeText();
+      if (alarm.lastFired !== key) {
+        alarm.lastFired = key;
+        saveAlarm();
+        startRinging();
+      }
+    }
+  }
+
+  function fillTimeSelects() {
+    var hSel = $("alarmHour"), mSel = $("alarmMinute"), i, opt;
+    for (i = 0; i < 24; i++) {
+      opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = pad(i) + " 時";
+      hSel.appendChild(opt);
+    }
+    for (i = 0; i < 60; i++) {
+      opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = pad(i) + " 分";
+      mSel.appendChild(opt);
+    }
+  }
+
+  function markAlarmSegs() {
+    markSeg("segAlarmOn", draftEnabled ? "on" : "off");
+    markSeg("segAlarmRepeat", draftRepeat);
+  }
+
+  function openAlarmPanel() {
+    unlockAudio();
+    draftEnabled = alarm.enabled;
+    draftRepeat = alarm.repeat;
+    $("alarmHour").value = String(alarm.hour);
+    $("alarmMinute").value = String(alarm.minute);
+    markAlarmSegs();
+    $("alarmOverlay").className = "overlay open";
+  }
+  function closeAlarmPanel() { $("alarmOverlay").className = "overlay"; }
+
+  fillTimeSelects();
+  updateAlarmNote();
+
+  $("clockWrap").onclick = openAlarmPanel;
+  $("clockWrap").onkeydown = function (ev) {
+    if (ev && (ev.keyCode === 13 || ev.keyCode === 32)) {
+      if (ev.preventDefault) { ev.preventDefault(); }
+      openAlarmPanel();
+    }
+  };
+  $("alarmNote").onclick = openAlarmPanel;
+
+  (function () {
+    var onBtns = $("segAlarmOn").getElementsByTagName("button");
+    var i;
+    for (i = 0; i < onBtns.length; i++) {
+      (function (btn) {
+        btn.onclick = function () {
+          draftEnabled = btn.getAttribute("data-v") === "on";
+          markAlarmSegs();
+        };
+      })(onBtns[i]);
+    }
+    var repBtns = $("segAlarmRepeat").getElementsByTagName("button");
+    for (i = 0; i < repBtns.length; i++) {
+      (function (btn) {
+        btn.onclick = function () {
+          draftRepeat = btn.getAttribute("data-v");
+          markAlarmSegs();
+        };
+      })(repBtns[i]);
+    }
+  })();
+
+  $("alarmTestBtn").onclick = testBeep;
+  $("alarmCancelBtn").onclick = closeAlarmPanel;
+  $("alarmOverlay").onclick = function (ev) {
+    if (ev && ev.target === $("alarmOverlay")) { closeAlarmPanel(); }
+  };
+  $("alarmSaveBtn").onclick = function () {
+    alarm.hour = parseInt($("alarmHour").value, 10) || 0;
+    alarm.minute = parseInt($("alarmMinute").value, 10) || 0;
+    alarm.enabled = draftEnabled;
+    alarm.repeat = draftRepeat;
+    alarm.snoozeUntil = 0;
+    var t = taipeiNow();
+    if (t.getHours() === alarm.hour && t.getMinutes() === alarm.minute) {
+      /* 設定的正是現在這一分鐘，視為明天響，避免一儲存就立刻響 */
+      alarm.lastFired = t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate() + " " + alarmTimeText();
+    }
+    saveAlarm();
+    updateAlarmNote();
+    closeAlarmPanel();
+    if (alarm.enabled) { testBeep(); }
+  };
+
+  $("ringing").onclick = function () { stopRinging(false); };
+  $("stopBtn").onclick = function (ev) {
+    if (ev && ev.stopPropagation) { ev.stopPropagation(); }
+    stopRinging(false);
+  };
+  $("snoozeBtn").onclick = function (ev) {
+    if (ev && ev.stopPropagation) { ev.stopPropagation(); }
+    stopRinging(true);
+  };
+
+
+  /* ---------- 設定 ---------- */
+  function applySettings() {
+    document.body.setAttribute("data-bg", settings.bg);
+    document.body.setAttribute("data-font", settings.font);
+    markSeg("segHour", settings.hour);
+    markSeg("segBg", settings.bg);
+    markSeg("segFont", settings.font);
+    renderClock();
+  }
+  function markSeg(id, value) {
+    var btns = $(id).getElementsByTagName("button");
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute("data-v") === String(value);
+      btns[i].className = btns[i].className.replace(/\s*\bon\b/g, "") + (on ? " on" : "");
+      btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  function bindSeg(id, key) {
+    var btns = $(id).getElementsByTagName("button");
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        btn.onclick = function () {
+          settings[key] = btn.getAttribute("data-v");
+          store.set("ipad-clock-settings", settings);
+          applySettings();
+        };
+      })(btns[i]);
+    }
+  }
+  bindSeg("segHour", "hour");
+  bindSeg("segBg", "bg");
+  bindSeg("segFont", "font");
+
+  $("gearBtn").onclick = function () { $("overlay").className = "overlay open"; };
+  $("closeBtn").onclick = function () { $("overlay").className = "overlay"; };
+  $("overlay").onclick = function (ev) {
+    if (ev && ev.target === $("overlay")) { $("overlay").className = "overlay"; }
+  };
+
+  /* ---------- 啟動（任一功能出錯不拖垮時鐘，錯誤直接顯示在畫面上） ---------- */
+  function showError(msg) {
+    var box = $("errBox");
+    if (!box) { return; }
+    box.textContent = "這一頁有個小問題（時鐘仍會繼續走）： " + msg;
+    box.className = "err-box open";
+  }
+  window.onerror = function (message) {
+    showError(String(message || "未知錯誤"));
+    return false;
+  };
+  function safe(fn) {
+    try { fn(); } catch (e) { showError(e && e.message ? e.message : String(e)); }
+  }
+  safe(applySettings);
+  safe(renderTodos);
+  window.setInterval(function () { safe(renderClock); }, 250);
+  safe(loadWeather);
+  window.setInterval(function () { safe(loadWeather); }, 30 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
